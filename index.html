@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3158" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>數獨街區 V7.1｜一頁式三明治數獨＋BGM</title>
+  <title>數獨街區 V7.2｜一頁式三明治數獨＋BGM 修正版</title>
   <style>
 :root {
   --page: #eef3ed;
@@ -1390,6 +1390,46 @@ body.game-mode {
   opacity: 0.72;
 }
 
+
+.game-header {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+.game-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.bgm-header-button {
+  display: grid;
+  gap: 0;
+  place-content: center;
+  font-size: 16px;
+}
+
+.bgm-header-button .icon {
+  line-height: 1;
+}
+
+.bgm-header-button .mini-label {
+  color: currentColor;
+  font-size: 8px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.bgm-header-button.active {
+  background: #dcecff;
+  color: #174f9b;
+}
+
+.bgm-header-button:not(.active) {
+  background: #edf1f5;
+  color: #7a8793;
+}
+
 </style>
 </head>
 <body class="setup-mode">
@@ -1413,7 +1453,7 @@ body.game-mode {
               <span>網路</span>
               <span class="network-lock" aria-hidden="true">🔒</span>
             </button>
-            <span class="version" aria-label="版本 7.1">V7.1</span>
+            <span class="version" aria-label="版本 7.2">V7.2</span>
           </div>
         </div>
       </header>
@@ -1466,10 +1506,23 @@ body.game-mode {
           <strong id="difficultyLabel">新手</strong>
         </div>
 
-        <button id="pauseBtn" class="game-header-button pause-header-button" type="button" aria-pressed="false">
-          <span class="icon" aria-hidden="true">⏸</span>
-          <span class="label sr-only">暫停</span>
-        </button>
+        <div class="game-header-actions">
+          <button
+            id="bgmHeaderBtn"
+            class="game-header-button bgm-header-button active"
+            type="button"
+            aria-pressed="true"
+            aria-label="關閉背景音樂"
+          >
+            <span class="icon" aria-hidden="true">🎵</span>
+            <span class="mini-label" aria-hidden="true">BGM</span>
+          </button>
+
+          <button id="pauseBtn" class="game-header-button pause-header-button" type="button" aria-pressed="false">
+            <span class="icon" aria-hidden="true">⏸</span>
+            <span class="label sr-only">暫停</span>
+          </button>
+        </div>
       </header>
 
       <div class="statusbar game-statusbar" aria-label="遊戲狀態">
@@ -1770,6 +1823,7 @@ const redoBtn = document.getElementById("redoBtn");
 const pauseBtn = document.getElementById("pauseBtn");
 const soundBtn = document.getElementById("soundBtn");
 const bgmBtn = document.getElementById("bgmBtn");
+const bgmHeaderBtn = document.getElementById("bgmHeaderBtn");
 const hintCountEl = document.getElementById("hintCount");
 const difficultyProfileEl = document.getElementById("difficultyProfile");
 const difficultyProfileTitleEl = document.getElementById("difficultyProfileTitle");
@@ -2276,6 +2330,12 @@ function showSetupView() {
 function showGameView() {
   if (gameFinished) newGame(true);
 
+  // Create/resume audio directly inside the Start/Continue click gesture.
+  const context = ensureAudioContext();
+  if (context?.state === "suspended") {
+    context.resume().catch(() => {});
+  }
+
   currentView = "game";
   setupViewEl.hidden = true;
   gameViewEl.hidden = false;
@@ -2287,6 +2347,7 @@ function showGameView() {
   renderAll();
   saveGame();
   syncBgmState();
+  if (bgmEnabled) showToast("背景音樂已開啟 🎵");
 
   requestAnimationFrame(() => {
     const target = boardEl.querySelector(`[data-index="${selectedIndex ?? 0}"]`);
@@ -2687,15 +2748,15 @@ function scheduleBgmStep() {
   const chord = BGM_PROGRESSION[bar];
 
   // Soft arpeggio.
-  playBgmVoice(chord.notes[position], 0.72, "triangle", 0.009);
+  playBgmVoice(chord.notes[position], 0.72, "triangle", 0.020);
 
   // A gentle bass note at the start of each bar.
   if (position === 0) {
-    playBgmVoice(chord.bass, 2.7, "sine", 0.008);
+    playBgmVoice(chord.bass, 2.7, "sine", 0.016);
 
     // Quiet sustained chord pad.
     chord.notes.slice(0, 3).forEach((frequency, index) => {
-      playBgmVoice(frequency / 2, 2.9, "sine", 0.0028 + index * 0.0004);
+      playBgmVoice(frequency / 2, 2.9, "sine", 0.0050 + index * 0.0007);
     });
   }
 
@@ -2713,12 +2774,26 @@ function startBgm() {
   ) return;
 
   const context = ensureAudioContext();
+  if (!context) return;
+
+  // iPhone Safari requires AudioContext.resume() to complete after a user gesture.
+  if (context.state === "suspended") {
+    context.resume()
+      .then(() => {
+        if (!bgmTimer) startBgm();
+      })
+      .catch(() => {
+        showToast("請再點一次右上角 BGM 以啟動音樂");
+      });
+    return;
+  }
+
   const master = ensureBgmMasterGain();
-  if (!context || !master) return;
+  if (!master) return;
 
   master.gain.cancelScheduledValues(context.currentTime);
   master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), context.currentTime);
-  master.gain.linearRampToValueAtTime(0.78, context.currentTime + 0.16);
+  master.gain.linearRampToValueAtTime(0.96, context.currentTime + 0.12);
 
   scheduleBgmStep();
   bgmTimer = window.setInterval(scheduleBgmStep, BGM_STEP_MS);
@@ -2762,15 +2837,20 @@ function toggleBgm() {
 }
 
 function updateBgmUI() {
-  bgmBtn.classList.toggle("active", bgmEnabled);
-  bgmBtn.setAttribute("aria-pressed", String(bgmEnabled));
-  bgmBtn.setAttribute(
-    "aria-label",
-    bgmEnabled ? "關閉背景音樂" : "開啟背景音樂"
-  );
+  [bgmBtn, bgmHeaderBtn].forEach(button => {
+    button.classList.toggle("active", bgmEnabled);
+    button.setAttribute("aria-pressed", String(bgmEnabled));
+    button.setAttribute(
+      "aria-label",
+      bgmEnabled ? "關閉背景音樂" : "開啟背景音樂"
+    );
+  });
+
   bgmBtn.querySelector(".icon").textContent = bgmEnabled ? "🎵" : "🔇";
   bgmBtn.querySelector(".label").textContent =
     bgmEnabled ? "背景音樂：開" : "背景音樂：關";
+
+  bgmHeaderBtn.querySelector(".icon").textContent = bgmEnabled ? "🎵" : "🔇";
 }
 
 function playTone(frequency, duration, type = "sine", volume = .035) {
@@ -2863,6 +2943,7 @@ eraseBtn.addEventListener("click", eraseCell);
 hintBtn.addEventListener("click", giveHint);
 soundBtn.addEventListener("click", toggleSound);
 bgmBtn.addEventListener("click", toggleBgm);
+bgmHeaderBtn.addEventListener("click", toggleBgm);
 resetBtn.addEventListener("click", resetCurrentGame);
 newBtn.addEventListener("click", () => newGame(true));
 playAgainBtn.addEventListener("click", () => {
