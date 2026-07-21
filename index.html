@@ -5,42 +5,97 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b3158" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>數獨街區 V6｜三明治數獨</title>
+  <title>數獨街區 V7｜一頁式三明治數獨</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="setup-mode">
   <main class="app">
-    <header class="topbar">
-      <picture class="city-picture">
-        <source srcset="assets/sudoku-town-hd.webp" type="image/webp" />
-        <img class="city-strip" src="assets/sudoku-town-hd.png" alt="" aria-hidden="true" />
-      </picture>
-      <div class="brand-row">
-        <div class="brand">
-          <h1>三明治數獨</h1>
-          <p id="subtitle">找出 1 與 9，讓外圍提示等於兩者之間的數字總和。</p>
+    <section id="setupView" class="setup-view" aria-labelledby="setupTitle">
+      <header class="topbar">
+        <picture class="city-picture">
+          <source srcset="assets/sudoku-town-hd.webp" type="image/webp" />
+          <img class="city-strip" src="assets/sudoku-town-hd.png" alt="" aria-hidden="true" />
+        </picture>
+
+        <div class="brand-row">
+          <div class="brand">
+            <h1 id="setupTitle">三明治數獨</h1>
+            <p id="subtitle">找出 1 與 9，讓外圍提示等於兩者之間的數字總和。</p>
+          </div>
+
+          <div class="brand-actions">
+            <button id="networkBtn" class="network-button" type="button" aria-label="網路功能準備中">
+              <span aria-hidden="true">🌐</span>
+              <span>網路</span>
+              <span class="network-lock" aria-hidden="true">🔒</span>
+            </button>
+            <span class="version" aria-label="版本 7">V7</span>
+          </div>
         </div>
-        <div class="brand-actions">
-          <button id="networkBtn" class="network-button" type="button" aria-label="網路功能準備中">
-            <span aria-hidden="true">🌐</span>
-            <span>網路</span>
-            <span class="network-lock" aria-hidden="true">🔒</span>
+      </header>
+
+      <section class="card setup-card" aria-labelledby="difficultyHeading">
+        <div class="section-heading-row">
+          <h2 id="difficultyHeading" class="section-title">選擇難度</h2>
+          <button
+            id="sandwichIntroBtn"
+            class="intro-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="sandwichIntroDialog"
+          >
+            <span aria-hidden="true">🥪</span>
+            <span>玩法介紹</span>
           </button>
-          <span class="version" aria-label="版本 6">V6</span>
         </div>
+
+        <div class="difficulty" role="group" aria-label="選擇難度">
+          <button data-difficulty="beginner" class="active" type="button">新手</button>
+          <button data-difficulty="advanced" type="button">高手</button>
+          <button data-difficulty="expert" type="button">高高手</button>
+          <button data-difficulty="impossible" type="button">別想過關</button>
+        </div>
+
+        <div id="difficultyProfile" class="difficulty-profile" role="status" aria-live="polite">
+          <strong id="difficultyProfileTitle">新手｜完整引導</strong>
+          <span id="difficultyProfileText">42 個已知數字・18 組外圍提示・3 次提示・完整輔助</span>
+        </div>
+
+        <div class="setup-record">
+          <span>目前難度最佳時間</span>
+          <strong id="bestTime">尚無紀錄</strong>
+        </div>
+
+        <button id="startGameBtn" class="start-game-btn" type="button">開始遊戲</button>
+        <button id="clearSaveBtn" class="clear-record-btn" type="button">清除遊戲紀錄</button>
+      </section>
+    </section>
+
+    <section id="gameView" class="game-view" aria-label="三明治數獨遊戲" hidden>
+      <header class="game-header">
+        <button id="backToMenuBtn" class="game-header-button" type="button" aria-label="返回難度選單">
+          <span aria-hidden="true">‹</span>
+        </button>
+
+        <div class="game-header-title">
+          <span>三明治數獨</span>
+          <strong id="difficultyLabel">新手</strong>
+        </div>
+
+        <button id="pauseBtn" class="game-header-button pause-header-button" type="button" aria-pressed="false">
+          <span class="icon" aria-hidden="true">⏸</span>
+          <span class="label sr-only">暫停</span>
+        </button>
+      </header>
+
+      <div class="statusbar game-statusbar" aria-label="遊戲狀態">
+        <div class="status-item"><span>時間</span><strong id="timer">00:00</strong></div>
+        <div class="status-item"><span>錯誤</span><strong id="mistakes">0 次</strong></div>
+        <div class="status-item"><span>輸入</span><strong id="modeLabel">填數字</strong></div>
       </div>
-    </header>
 
-    <section class="game-shell" aria-label="數獨遊戲">
-      <section class="card board-card" aria-labelledby="boardTitle">
+      <section class="game-board-card" aria-labelledby="boardTitle">
         <h2 id="boardTitle" class="sr-only">數獨棋盤</h2>
-
-        <div class="statusbar" aria-label="遊戲狀態">
-          <div class="status-item"><span>難度</span><strong id="difficultyLabel">新手</strong></div>
-          <div class="status-item"><span>時間</span><strong id="timer">00:00</strong></div>
-          <div class="status-item"><span>錯誤</span><strong id="mistakes">0 次</strong></div>
-          <div class="status-item"><span>輸入</span><strong id="modeLabel">填數字</strong></div>
-        </div>
 
         <div id="boardStage" class="board-stage">
           <div class="clue-corner" aria-hidden="true">🥪</div>
@@ -51,88 +106,46 @@
           </div>
         </div>
 
-        <div id="sandwichInfo" class="variant-info">
+        <div id="sandwichInfo" class="variant-info" hidden>
           <strong>三明治規則</strong>
           <span>1 與 9 是吐司；外圍數字是兩者之間所有數字的總和。</span>
         </div>
       </section>
 
-      <aside class="card side-card" aria-label="遊戲控制">
-        <section class="control-section primary-section" aria-labelledby="modeHeading">
-          <h2 id="modeHeading" class="section-title">輸入模式</h2>
-          <div class="mode-switch" role="group" aria-label="輸入模式">
-            <button class="mode-btn active" data-mode="number" type="button">填數字</button>
-            <button class="mode-btn" data-mode="note" type="button">鉛筆筆記</button>
-            <button class="mode-btn" data-mode="auto" type="button">自動候選</button>
-          </div>
-        </section>
+      <section class="quick-tools" aria-label="常用工具">
+        <button id="undoBtn" class="quick-tool-button" type="button">
+          <span class="quick-icon" aria-hidden="true">↶</span><span>復原</span>
+        </button>
 
-        <section class="control-section" aria-labelledby="numberHeading">
-          <h2 id="numberHeading" class="section-title">填入數字</h2>
-          <div id="numbers" class="numbers" role="group" aria-label="數字鍵盤"></div>
-        </section>
+        <button id="eraseBtn" class="quick-tool-button" type="button">
+          <span class="quick-icon" aria-hidden="true">⌫</span><span>清除</span>
+        </button>
 
-        <section class="control-section" aria-labelledby="toolHeading">
-          <h2 id="toolHeading" class="section-title">常用工具</h2>
-          <div class="tool-grid">
-            <button id="undoBtn" class="tool-btn" type="button"><span class="icon" aria-hidden="true">↶</span><span class="label">復原</span></button>
-            <button id="hintBtn" class="tool-btn" type="button"><span class="icon" aria-hidden="true">💡</span><span class="label">提示 <span id="hintCount" class="hint-count">3</span></span></button>
-            <button id="eraseBtn" class="tool-btn" type="button"><span class="icon" aria-hidden="true">⌫</span><span class="label">清除</span></button>
-            <button id="checkBtn" class="tool-btn" type="button"><span class="icon" aria-hidden="true">✓</span><span class="label">檢查</span></button>
-            <button id="redoBtn" class="tool-btn secondary-tool" type="button"><span class="icon" aria-hidden="true">↷</span><span class="label">重做</span></button>
-            <button id="pauseBtn" class="tool-btn secondary-tool" type="button"><span class="icon" aria-hidden="true">⏸</span><span class="label">暫停</span></button>
-            <button id="resetBtn" class="tool-btn secondary-tool" type="button"><span class="icon" aria-hidden="true">⟳</span><span class="label">重置</span></button>
-            <button id="soundBtn" class="tool-btn secondary-tool active" type="button" aria-pressed="true"><span class="icon" aria-hidden="true">🔊</span><span class="label">音效</span></button>
-          </div>
-        </section>
+        <button class="quick-tool-button note-quick-button" data-mode="note" type="button" aria-pressed="false">
+          <span class="quick-icon" aria-hidden="true">✎</span><span>筆記</span>
+        </button>
 
-        <section class="control-section settings-section" aria-labelledby="difficultyHeading">
-          <div class="section-heading-row">
-            <h2 id="difficultyHeading" class="section-title">三明治難度</h2>
-            <button
-              id="sandwichIntroBtn"
-              class="intro-button"
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="sandwichIntroDialog"
-            >
-              <span aria-hidden="true">🥪</span>
-              <span>玩法介紹</span>
-            </button>
-          </div>
+        <button id="hintBtn" class="quick-tool-button" type="button">
+          <span class="quick-icon" aria-hidden="true">💡</span>
+          <span>提示 <span id="hintCount" class="hint-count">3</span></span>
+        </button>
 
-          <div class="difficulty" role="group" aria-label="選擇難度">
-            <button data-difficulty="beginner" class="active" type="button">新手</button>
-            <button data-difficulty="advanced" type="button">高手</button>
-            <button data-difficulty="expert" type="button">高高手</button>
-            <button data-difficulty="impossible" type="button">別想過關</button>
-          </div>
+        <button id="gameMenuBtn" class="quick-tool-button" type="button" aria-haspopup="dialog" aria-controls="gameOptionsDialog">
+          <span class="quick-icon" aria-hidden="true">•••</span><span>更多</span>
+        </button>
+      </section>
 
-          <div id="difficultyProfile" class="difficulty-profile" role="status" aria-live="polite">
-            <strong id="difficultyProfileTitle">新手｜完整引導</strong>
-            <span id="difficultyProfileText">42 個已知數字・18 組外圍提示・3 次提示・完整輔助</span>
-          </div>
-        </section>
-
-        <div class="bottom-actions">
-          <button id="clearSaveBtn" class="secondary-btn" type="button">清除紀錄</button>
-          <button id="newBtn" class="new-btn" type="button">新遊戲</button>
-        </div>
-
-        <div class="record">
-          <span>本題型／難度最佳時間</span>
-          <strong id="bestTime">尚無紀錄</strong>
-        </div>
-
-        <p class="help">鍵盤：1–9 輸入、N 筆記、A 自動候選、Backspace 清除、Ctrl／⌘＋Z 復原、P 暫停。高難度會鎖定部分輔助。</p>
-      </aside>
+      <section class="number-dock" aria-labelledby="numberHeading">
+        <h2 id="numberHeading" class="sr-only">填入數字</h2>
+        <div id="numbers" class="numbers" role="group" aria-label="數字鍵盤"></div>
+      </section>
     </section>
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <div id="gameMessage" class="sr-only" role="status" aria-live="assertive" aria-atomic="true"></div>
 
-  <dialog
+<dialog
     id="sandwichIntroDialog"
     class="dialog-shell sandwich-intro-dialog"
     aria-labelledby="sandwichIntroTitle"
@@ -205,6 +218,48 @@
       </div>
     </div>
   </dialog>
+
+  <dialog
+    id="gameOptionsDialog"
+    class="dialog-shell options-dialog"
+    aria-labelledby="gameOptionsTitle"
+  >
+    <div class="dialog-card options-card">
+      <div class="options-heading">
+        <h2 id="gameOptionsTitle">遊戲選項</h2>
+        <button id="closeGameOptionsBtn" class="dialog-close" type="button" aria-label="關閉遊戲選項">×</button>
+      </div>
+
+      <section class="options-section" aria-labelledby="optionsModeTitle">
+        <h3 id="optionsModeTitle">輸入模式</h3>
+        <div class="mode-switch compact-mode-switch" role="group" aria-label="輸入模式">
+          <button class="mode-btn active" data-mode="number" type="button">填數字</button>
+          <button class="mode-btn" data-mode="auto" type="button">自動候選</button>
+        </div>
+      </section>
+
+      <section class="options-section" aria-labelledby="optionsToolsTitle">
+        <h3 id="optionsToolsTitle">其他功能</h3>
+        <div class="options-tool-grid">
+          <button id="redoBtn" class="tool-btn" type="button">
+            <span class="icon" aria-hidden="true">↷</span><span class="label">重做</span>
+          </button>
+          <button id="checkBtn" class="tool-btn" type="button">
+            <span class="icon" aria-hidden="true">✓</span><span class="label">檢查</span>
+          </button>
+          <button id="resetBtn" class="tool-btn" type="button">
+            <span class="icon" aria-hidden="true">⟳</span><span class="label">重置</span>
+          </button>
+          <button id="soundBtn" class="tool-btn active" type="button" aria-pressed="true">
+            <span class="icon" aria-hidden="true">🔊</span><span class="label">音效</span>
+          </button>
+        </div>
+      </section>
+
+      <button id="newBtn" class="new-btn options-new-game" type="button">換一題新遊戲</button>
+    </div>
+  </dialog>
+
 
   <script src="app.js"></script>
 </body>

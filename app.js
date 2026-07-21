@@ -122,6 +122,17 @@ const difficultyProfileEl = document.getElementById("difficultyProfile");
 const difficultyProfileTitleEl = document.getElementById("difficultyProfileTitle");
 const difficultyProfileTextEl = document.getElementById("difficultyProfileText");
 const networkBtn = document.getElementById("networkBtn");
+const eraseBtn = document.getElementById("eraseBtn");
+const resetBtn = document.getElementById("resetBtn");
+const newBtn = document.getElementById("newBtn");
+const clearSaveBtn = document.getElementById("clearSaveBtn");
+const setupViewEl = document.getElementById("setupView");
+const gameViewEl = document.getElementById("gameView");
+const startGameBtn = document.getElementById("startGameBtn");
+const backToMenuBtn = document.getElementById("backToMenuBtn");
+const gameMenuBtn = document.getElementById("gameMenuBtn");
+const gameOptionsDialogEl = document.getElementById("gameOptionsDialog");
+const closeGameOptionsBtn = document.getElementById("closeGameOptionsBtn");
 
 const gameType = "sandwich";
 let difficulty = "beginner";
@@ -145,6 +156,7 @@ let rowClues = [];
 let colClues = [];
 let soundEnabled = localStorage.getItem(STORAGE_SOUND) !== "off";
 let audioContext = null;
+let currentView = "setup";
 
 function initNumberPad() {
   numbersEl.innerHTML = "";
@@ -579,6 +591,48 @@ function checkBoard() {
   }
 }
 
+
+function updateStartButton() {
+  const hasProgress =
+    seconds > 0 ||
+    values.some((value, index) => puzzle[index] === "0" && value !== "0");
+
+  startGameBtn.textContent = hasProgress && !gameFinished ? "繼續遊戲" : "開始遊戲";
+}
+
+function showSetupView() {
+  currentView = "setup";
+  gameViewEl.hidden = true;
+  setupViewEl.hidden = false;
+  document.body.classList.remove("game-mode");
+  document.body.classList.add("setup-mode");
+
+  if (!gameFinished) paused = true;
+  updatePauseUI();
+  updateStartButton();
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function showGameView() {
+  if (gameFinished) newGame(true);
+
+  currentView = "game";
+  setupViewEl.hidden = true;
+  gameViewEl.hidden = false;
+  document.body.classList.remove("setup-mode");
+  document.body.classList.add("game-mode");
+
+  if (!gameFinished) paused = false;
+  updatePauseUI();
+  renderAll();
+  saveGame();
+
+  requestAnimationFrame(() => {
+    const target = boardEl.querySelector(`[data-index="${selectedIndex ?? 0}"]`);
+    target?.focus();
+  });
+}
+
 function togglePause() {
   if (gameFinished) return;
   paused = !paused;
@@ -593,12 +647,17 @@ function updatePauseUI() {
   pauseBtn.querySelector(".icon").textContent = paused ? "▶" : "⏸";
   pauseBtn.querySelector(".label").textContent = paused ? "繼續" : "暫停";
 
-  if (paused && !pauseCoverEl.open && document.visibilityState !== "hidden") {
+  const canShowPauseDialog =
+    currentView === "game" &&
+    paused &&
+    document.visibilityState !== "hidden";
+
+  if (canShowPauseDialog && !pauseCoverEl.open) {
     pauseCoverEl.showModal();
     resumeBtn.focus();
-  } else if (!paused && pauseCoverEl.open) {
+  } else if (!canShowPauseDialog && pauseCoverEl.open) {
     pauseCoverEl.close();
-    pauseBtn.focus();
+    if (currentView === "game") pauseBtn.focus();
   }
 }
 
@@ -933,10 +992,37 @@ networkBtn.addEventListener("click", () => {
   showToast("網路功能已預留：下一步可加入房間碼、排行榜與雲端進度 🌐");
 });
 
+
+startGameBtn.addEventListener("click", showGameView);
+backToMenuBtn.addEventListener("click", showSetupView);
+
+gameMenuBtn.addEventListener("click", () => {
+  if (!gameOptionsDialogEl.open) gameOptionsDialogEl.showModal();
+  closeGameOptionsBtn.focus();
+});
+
+closeGameOptionsBtn.addEventListener("click", () => gameOptionsDialogEl.close());
+
+gameOptionsDialogEl.addEventListener("close", () => {
+  if (currentView === "game") gameMenuBtn.focus();
+});
+
+[newBtn, resetBtn, checkBtn].forEach(button => {
+  button.addEventListener("click", () => {
+    if (gameOptionsDialogEl.open) gameOptionsDialogEl.close();
+  });
+});
+
 document.querySelectorAll("[data-difficulty]").forEach(button => button.addEventListener("click", () => {
   difficulty = button.dataset.difficulty;
   puzzleIndex = 0;
   newGame(false);
+
+  if (currentView === "setup") {
+    paused = true;
+    updatePauseUI();
+    updateStartButton();
+  }
 }));
 
 modeButtons.forEach(button => button.addEventListener("click", () => setInputMode(button.dataset.mode)));
@@ -949,11 +1035,11 @@ pauseCoverEl.addEventListener("cancel", event => {
   event.preventDefault();
   if (paused) togglePause();
 });
-document.getElementById("eraseBtn").addEventListener("click", eraseCell);
+eraseBtn.addEventListener("click", eraseCell);
 hintBtn.addEventListener("click", giveHint);
 soundBtn.addEventListener("click", toggleSound);
-document.getElementById("resetBtn").addEventListener("click", resetCurrentGame);
-document.getElementById("newBtn").addEventListener("click", () => newGame(true));
+resetBtn.addEventListener("click", resetCurrentGame);
+newBtn.addEventListener("click", () => newGame(true));
 playAgainBtn.addEventListener("click", () => {
   winModalEl.close();
   newGame(true);
@@ -963,7 +1049,7 @@ closeWinBtn.addEventListener("click", () => {
   const cell = boardEl.querySelector(`[data-index="${selectedIndex ?? 0}"]`);
   cell?.focus();
 });
-document.getElementById("clearSaveBtn").addEventListener("click", () => {
+clearSaveBtn.addEventListener("click", () => {
   if (!clearDialogEl.open) clearDialogEl.showModal();
   cancelClearBtn.focus();
 });
@@ -1000,3 +1086,4 @@ document.addEventListener("visibilitychange", () => {
 
 initNumberPad();
 if (!loadSavedGame()) newGame(false);
+showSetupView();
